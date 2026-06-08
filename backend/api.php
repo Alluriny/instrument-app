@@ -1,12 +1,4 @@
 <?php
-// Автоматическая очистка при первом запросе после запуска
-if (!file_exists(__DIR__ . '/reset_flag')) {
-    if (file_exists(__DIR__ . '/users.json')) {
-        unlink(__DIR__ . '/users.json');
-    }
-    file_put_contents(__DIR__ . '/reset_flag', 'reset');
-}
-
 session_start();
 header("Content-Type: application/json");
 header("Access-Control-Allow-Origin: http://localhost:3000");

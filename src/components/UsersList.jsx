@@ -5,6 +5,7 @@ function UsersList({ refreshTrigger, userRole }) {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedUser, setSelectedUser] = useState(null);
 
   const loadUsers = async () => {
     setLoading(true);
@@ -54,6 +55,34 @@ function UsersList({ refreshTrigger, userRole }) {
     }
   };
 
+  // Открыть карточку сотрудника
+  const openUserCard = async (id) => {
+    try {
+      const response = await fetch(`http://localhost:8000/backend/api.php?route=users/${id}`, {
+        credentials: 'include'
+      });
+      const user = await response.json();
+      setSelectedUser(user);
+      
+      // Сохраняем в LocalStorage
+      localStorage.setItem('lastViewedEmployee', JSON.stringify({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        time: new Date().toLocaleString()
+      }));
+      
+    } catch (err) {
+      alert('Ошибка загрузки карточки');
+    }
+  };
+
+  // Закрыть карточку
+  const closeUserCard = () => {
+    setSelectedUser(null);
+  };
+
   useEffect(() => {
     loadUsers();
   }, [refreshTrigger]);
@@ -61,7 +90,7 @@ function UsersList({ refreshTrigger, userRole }) {
   const isAdmin = userRole === 'admin';
 
   if (loading) {
-    return <div className="loading"> Загрузка</div>;
+    return <div className="loading"> Загрузка </div>;
   }
 
   if (error) {
@@ -87,7 +116,7 @@ function UsersList({ refreshTrigger, userRole }) {
              Обновить
           </button>
         </div>
-        <div className="empty"> Нет сотрудников</div>
+        <div className="empty"> Нет сотрудников.</div>
       </div>
     );
   }
@@ -116,17 +145,7 @@ function UsersList({ refreshTrigger, userRole }) {
           <li 
             key={user.id} 
             className="user-item"
-            onClick={() => {
-              localStorage.setItem('lastViewedEmployee', JSON.stringify({
-                id: user.id,
-                name: user.name,
-                email: user.email,
-                phone: user.phone,
-                position: user.position,
-                department: user.department,
-                time: new Date().toLocaleString()
-              }));
-            }}
+            onClick={() => openUserCard(user.id)}
             style={{ cursor: 'pointer' }}
           >
             <div className="user-header">
@@ -146,14 +165,30 @@ function UsersList({ refreshTrigger, userRole }) {
             <div className="user-info">
               <span> {user.email}</span>
               <span> {user.phone}</span>
-              <span> {user.address && user.address.length > 40 ? user.address.substring(0, 40) + '...' : user.address || 'Не указан'}</span>
               <span> {user.position || 'Не указана'}</span>
               <span> {user.department || 'Не указан'}</span>
-              <span> {user.age ? user.age + ' лет' : 'Не указан'}</span>
             </div>
           </li>
         ))}
       </ul>
+
+      {selectedUser && (
+        <div className="modal-overlay" onClick={closeUserCard}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={closeUserCard}>✖</button>
+            <h2> Карточка сотрудника</h2>
+            <div className="user-card">
+              <p><strong>ФИО:</strong> {selectedUser.name}</p>
+              <p><strong>Email:</strong> {selectedUser.email}</p>
+              <p><strong>Телефон:</strong> {selectedUser.phone}</p>
+              <p><strong>Адрес:</strong> {selectedUser.address}</p>
+              <p><strong>Должность:</strong> {selectedUser.position || 'Не указана'}</p>
+              <p><strong>Отдел:</strong> {selectedUser.department || 'Не указан'}</p>
+              <p><strong>Возраст:</strong> {selectedUser.age ? selectedUser.age + ' лет' : 'Не указан'}</p>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
